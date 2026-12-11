@@ -2,11 +2,11 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-mVBu1xrkW3/4J7lXcaiEbcNnFvbgtRTNQ/BWX545EOs=' 'sha256-gFbsmO+pq+dMur1AvSfwwHx2KZpvGX5q9JMgWZCDsgE='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-mYxdWmRva2SybfKc52zCzwhv3/9gEIsQcWYLVFec1jU=' 'sha256-pIagaTO7q3CFc03jFuXGOqbJyG+Y2XloCZnObIjEm0s='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <meta name="referrer" content="no-referrer">
-<meta name="description" content="Interaktive Demo: eine Kundenanfrage für ein Netzteil von der Dokumentenauswertung über die Qualifizierung bis zur ERP-Vorschau, mit Prozessansicht und Bewertung von KI-Ansätzen. KI-Schritte sind eine regelbasierte Simulation.">
+<meta name="description" content="Interaktive Demo: eine Kundenanfrage für ein Netzteil von der Dokumentenauswertung über Qualifizierung und Angebot bis zur ERP-Vorschau, mit Prozessansicht und Bewertung von KI-Ansätzen. KI-Schritte sind eine regelbasierte Simulation.">
 <link rel="icon" href="data:,">
 <title>Von der Kundenanfrage zum Auftrag | Demo</title>
 <style>
@@ -166,7 +166,7 @@ footer{border-top:1px solid var(--t200);padding:18px 0 28px;font-size:.85rem;col
 <header class="top">
   <div class="wrap">
     <h1>Von der Kundenanfrage zum Auftrag</h1>
-    <p>Interaktive Demo von René Rößger: Anfrage auswerten, qualifizieren, ans ERP übergeben, Prozess und KI-Ansätze bewerten</p>
+    <p>Interaktive Demo von René Rößger: Anfrage auswerten, qualifizieren, anbieten, ans ERP übergeben, Prozess und KI-Ansätze bewerten</p>
     <span class="simbadge">Simulation: erfundene Fälle, KI-Schritte regelbasiert</span>
   </div>
 </header>
@@ -174,7 +174,7 @@ footer{border-top:1px solid var(--t200);padding:18px 0 28px;font-size:.85rem;col
 <main class="wrap" id="main" tabindex="-1"><noscript><p>Diese Demo braucht JavaScript. Es werden keine Daten übertragen.</p></noscript></main>
 <footer>
   <div class="wrap">
-    René Rößger, Chemnitz. Erstellt im November 2026 für die Bewerbung bei der PULS Vario GmbH. Alle Fälle sind erfunden und beschreiben keine internen Abläufe von PULS.
+    René Rößger, Chemnitz. Erstellt im November 2026 für die Bewerbung bei der PULS Vario GmbH, im Dezember 2026 um den Schritt Angebot ergänzt. Alle Fälle sind erfunden und beschreiben keine internen Abläufe von PULS.
     Keine Cookies, kein Tracking, Ihre Eingaben bleiben in diesem Browserfenster. Code: <a id="repoLink" href="#">GitHub</a>
   </div>
 </footer>
@@ -289,10 +289,22 @@ const ENTSCHEIDUNG = {
   weiter: { ampel: "gruen", titel: "Weiter an Technik und Arbeitsvorbereitung", kurz: "Weiter" }
 };
 
-/* Schritt 3: Prüfregeln vor der Übergabe */
+/* Schritt 3: Angebot. Alle Preise und Zeiten sind Beispielwerte, die ein Mensch festlegt. */
+const ANGEBOT = {
+  NR: "ANG-0001",
+  PREIS_BEISPIEL: 95,          // Euro je Stück
+  EINMAL_BEISPIEL: 4500,       // Euro, Entwicklung und Muster
+  LIEFERZEIT_BEISPIEL: 20,     // Wochen bis zur ersten Serienlieferung
+  GUELTIG_BEISPIEL: 30,        // Tage
+  LIEFERZEIT_MAX: 104,
+  GUELTIG_MAX: 365
+};
+const ANG_STATUS = { entwurf: "Entwurf", freigegeben: "freigegeben zum Versand", bestellt: "vom Kunden bestellt (simuliert)" };
+
+/* Schritt 4: Prüfregeln vor der Übergabe */
 const CHECK = { U_MIN: 5, U_MAX: 60, I_MIN: 0.1, I_MAX: 100 };
 
-/* Schritt 4: Prozess mit Beispielannahmen. Bearbeitung in Minuten, Wartezeit in Stunden. */
+/* Schritt 5: Prozess mit Beispielannahmen. Bearbeitung in Minuten, Wartezeit in Stunden. */
 const PROZESS = [
   { id: "eingang", name: "Eingang", min: 10, std: 4, waste: ["warten"],
     beispiel: "Die Anfrage liegt im Sammelpostfach, bis jemand sie öffnet." },
@@ -302,6 +314,10 @@ const PROZESS = [
     beispiel: "Fehlende Angaben lösen eine Rückfrage aus, die Anfrage wartet auf die Antwort." },
   { id: "technik", name: "Technische Prüfung", min: 90, std: 24, waste: ["warten", "wissen"],
     beispiel: "Die Prüfung wartet auf freie Kapazität, Wissen zu ähnlichen Varianten steckt in einzelnen Köpfen." },
+  { id: "angebot", name: "Angebot erstellen", min: 60, std: 16, waste: ["bewegung", "warten"],
+    beispiel: "Preise und Textbausteine werden aus früheren Angeboten zusammengesucht." },
+  { id: "bestellung", name: "Warten auf Bestellung", min: 5, std: 40, waste: ["warten"],
+    beispiel: "Das Angebot liegt beim Kunden, niemand fragt nach." },
   { id: "erp", name: "Übergabe ans ERP", min: 30, std: 8, waste: ["ueberbearbeitung", "fehler"],
     beispiel: "Daten werden ein zweites Mal von Hand erfasst, Tippfehler fallen erst später auf." },
   { id: "freigabe", name: "Freigabe", min: 10, std: 16, waste: ["warten", "bestaende"],
@@ -311,7 +327,7 @@ const PROZESS = [
 const NICHT_DURCHLAUFEN = {
   weiter: ["rueckfrage"],
   rueckfrage: [],
-  standard: ["rueckfrage", "technik", "erp", "freigabe"]
+  standard: ["rueckfrage", "technik", "angebot", "bestellung", "erp", "freigabe"]
 };
 
 /* Acht Verschwendungsarten nach gängiger Lean-Einteilung, auf Büroprozesse übertragen */
@@ -326,7 +342,7 @@ const WASTE = {
   wissen:           { name: "Ungenutztes Wissen", text: "Erfahrung steckt in einzelnen Köpfen" }
 };
 
-/* Schritt 5: KI-Ansätze. Stufen 1 gering, 2 mittel, 3 hoch. Alle Einschätzungen sind Hypothesen. */
+/* Schritt 6: KI-Ansätze. Stufen 1 gering, 2 mittel, 3 hoch. Alle Einschätzungen sind Hypothesen. */
 const STUFE = ["", "gering", "mittel", "hoch"];
 const UC = { PILOT_AB: 7, DANACH_AB: 5 };
 const UC_TEXT = { pilot: "Zuerst angehen", danach: "Danach prüfen", zurueck: "Zurückstellen" };
@@ -351,7 +367,7 @@ const ANSAETZE = [
     datenschutz: { stufe: "gering", ton: 1, satz: "Verarbeitung im eigenen System, keine Weitergabe an Dritte." },
     geheimhaltung: { stufe: "gering", ton: 1, satz: "Die Daten verlassen das eigene System nicht." },
     kivo: { stufe: "nicht betroffen", ton: 1, satz: "Von Menschen festgelegte Regeln gelten nach der Begriffsbestimmung der Verordnung in der Regel nicht als KI-System." } },
-  { id: "erp", titel: "Schnittstelle zum ERP mit Vorschlag und Freigabe", art: "Automatisierung, KI nur als Vorschlag (Schritt 3)",
+  { id: "erp", titel: "Schnittstelle zum ERP mit Vorschlag und Freigabe", art: "Automatisierung, KI nur als Vorschlag (Schritt 4)",
     start: { nutzen: 3, aufwand: 3, risiko: 2 },
     satz: {
       nutzen: "Die doppelte Erfassung entfällt, Übertragungsfehler zwischen Mail und ERP werden seltener.",
@@ -381,6 +397,8 @@ const S = {
   caseId: null, betreff: "", text: "",
   ex: { f: {}, hits: [] },
   erp: { spannung: "", strom: "", menge: "", termin: "" },
+  angebot: { preis: "", einmal: "", lieferzeit: "", gueltig: "" },
+  angebotStatus: "entwurf",
   freigegeben: false,
   timesKey: null, times: [], waste: [],
   uc: ANSAETZE.map(a => Object.assign({}, a.start))
@@ -393,6 +411,7 @@ const $ = (sel, root = document) => root.querySelector(sel);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
 const fmt = n => (Math.round(n * 10) / 10).toLocaleString("de-DE");
 const pct = n => Math.round(n * 100) + " %";
+const eur = n => n.toLocaleString("de-DE", { style: "currency", currency: "EUR" });
 const pad = n => String(n).padStart(2, "0");
 const isoAus = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const dateAus = iso => { const [y, m, d] = iso.split("-").map(Number); return new Date(y, m - 1, d); };
@@ -492,7 +511,7 @@ function qualifizieren(f) {
   } else {
     code = "weiter";
     gruende.push(`Vollständigkeit ${pct(vollst)}, ${nSonder} Sonderwünsche (Aufwand ${aufwand}), Potenzial ${potenzial}.`);
-    gruende.push("Die Anfrage ist vollständig genug für eine technische Prüfung und die Vorbereitung im ERP.");
+    gruende.push("Die Anfrage ist vollständig genug für eine technische Prüfung und ein Angebot.");
   }
   if (dringlich === "hoch") gruende.push(`Dringlichkeit hoch: Der Zieltermin liegt weniger als ${Q.DRINGEND_UNTER_WOCHEN} Wochen entfernt.`);
   return { code, vollst, gefunden, fehlend, medizin, nSonder, aufwand, potenzial, wochen, dringlich, gruende };
@@ -505,6 +524,7 @@ function pruefen(e) {
   const p = [["spannung", "Ausgangsspannung"], ["strom", "Ausgangsstrom"], ["menge", "Menge"], ["termin", "Wunschtermin"]];
   for (const [k, n] of p) if (leer(e[k])) err.push({ feld: k, text: `${n}: Pflichtfeld ist leer.` });
   if (!S.ex.f.umfeld) err.push({ feld: "umfeld", text: "Einsatzumfeld: Pflichtfeld ist leer." });
+  if (S.angebotStatus !== "bestellt") err.push({ feld: "angebot", text: "Angebot: Der Kunde hat noch nicht bestellt (Schritt 3)." });
   const u = parseWert(e.spannung), i = parseWert(e.strom), q = parseWert(e.menge);
   if (!leer(e.spannung) && !(u >= CHECK.U_MIN && u <= CHECK.U_MAX)) err.push({ feld: "spannung", text: `Ausgangsspannung ${isNaN(u) ? "ist keine Zahl" : fmt(u) + " V liegt außerhalb von " + CHECK.U_MIN + " bis " + CHECK.U_MAX + " V"}.` });
   if (!leer(e.strom) && !(i >= CHECK.I_MIN && i <= CHECK.I_MAX)) err.push({ feld: "strom", text: `Ausgangsstrom ${isNaN(i) ? "ist keine Zahl" : fmt(i) + " A liegt außerhalb von " + fmt(CHECK.I_MIN) + " bis " + CHECK.I_MAX + " A"}.` });
@@ -523,12 +543,14 @@ function erpDaten() {
       auftragsnummer: "(Platzhalter, vergibt das ERP)",
       kunde: "(Platzhalter, aus dem Kundenstamm)",
       status,
+      bezug_angebot: ANGEBOT.NR + ", " + ANG_STATUS[S.angebotStatus],
       positionen: [{
         position: 10,
         artikelreferenz: "NEU-0001 (Artikel-Entwurf)",
         menge: isNaN(q) ? null : q,
         mengeneinheit: f.menge && f.menge.jahr ? "Stück pro Jahr (Bedarf laut Anfrage)" : "Stück",
-        wunschtermin: e.termin || null
+        wunschtermin: e.termin || null,
+        preis_je_stueck_eur: parseWert(S.angebot.preis) > 0 ? parseWert(S.angebot.preis) : null
       }]
     },
     artikel: {
@@ -573,20 +595,22 @@ const ucKlasse = p => p >= UC.PILOT_AB ? "pilot" : p >= UC.DANACH_AB ? "danach" 
 /* ============================================================
    Darstellung
    ============================================================ */
-const NAV = ["Start", "1 Eingang", "2 Qualifizieren", "3 Übergabe ERP", "4 Prozess", "5 KI-Chancen", "Ergebnis"];
+const NAV = ["Start", "1 Eingang", "2 Qualifizieren", "3 Angebot", "4 Übergabe ERP", "5 Prozess", "6 KI-Chancen", "Ergebnis"];
 const TITEL = [
   "",
   "Schritt 1: Eingang, die Anfrage wird ausgewertet",
   "Schritt 2: Qualifizieren, wie geht es weiter?",
-  "Schritt 3: Übergabe ans ERP (Vorschau)",
-  "Schritt 4: Prozess ansehen, wo wartet die Anfrage?",
-  "Schritt 5: KI-Chancen bewerten"
+  "Schritt 3: Angebot erstellen",
+  "Schritt 4: Übergabe ans ERP (Vorschau)",
+  "Schritt 5: Prozess ansehen, wo wartet die Anfrage?",
+  "Schritt 6: KI-Chancen bewerten"
 ];
 const LEAD = [
   "",
   "Die Anfrage kommt per Mail. Regeln lesen die wichtigsten Angaben heraus und übernehmen sie in Felder. Was gefunden wurde, ist markiert. Was fehlt, steht als „nicht gefunden“ da.",
   "Ist die Anfrage vollständig, wie aufwendig ist sie, lohnt sie sich als Sonderanfertigung? Das Ergebnis ist eine Ampel mit Begründung, kein Kundenscore.",
-  "Für Anfragen mit „Weiter“ entsteht ein Entwurf für Kundenauftrag und Artikel. Prüfregeln halten falsche Werte auf, ein Mensch gibt frei.",
+  "Vor dem Auftrag steht das Angebot. Die erkannten Angaben füllen den Entwurf, Preis und Lieferzeit legt ein Mensch fest.",
+  "Hat der Kunde bestellt, wird aus dem Angebot ein Entwurf für Kundenauftrag und Artikel. Prüfregeln halten falsche Werte auf, ein Mensch gibt frei.",
   "Wie lange dauert eine Anfrage vom Eingang bis zur Freigabe, und wie viel davon ist Warten? Stellen Sie die Zeiten nach Ihrer Erfahrung ein.",
   "Wo würde KI helfen, wo reicht Digitalisierung? Vier Ansätze, bewertet nach Nutzen, Aufwand, Risiko, Datenschutz, Geheimhaltung und EU-KI-Verordnung."
 ];
@@ -608,7 +632,7 @@ function render() {
   renderProgress();
   const m = $("#main");
   if (S.screen === 0) m.innerHTML = viewStart();
-  else if (S.screen <= 5) m.innerHTML = viewStep(S.screen);
+  else if (S.screen <= 6) m.innerHTML = viewStep(S.screen);
   else m.innerHTML = viewErgebnis();
   document.title = (S.screen === 0 ? "Start" : NAV[S.screen]) + " | Von der Kundenanfrage zum Auftrag";
 }
@@ -631,7 +655,7 @@ function viewStart() {
   return `
   <h2>Worum es geht</h2>
   <p class="lead">Ein Hersteller kundenspezifischer Netzteile, die ${esc(FIRMA)}, erhält Anfragen per Mail.
-  Sie spielen eine Anfrage in fünf Schritten durch: auswerten, qualifizieren, ans ERP übergeben, den Prozess ansehen und KI-Ansätze bewerten. Dauer etwa 5 bis 10 Minuten.</p>
+  Sie spielen eine Anfrage in sechs Schritten durch: auswerten, qualifizieren, anbieten, ans ERP übergeben, den Prozess ansehen und KI-Ansätze bewerten. Dauer etwa 5 bis 10 Minuten.</p>
   <div class="grid3" style="margin-bottom:14px">
     <div class="panel mensch" style="margin:0"><h3>Der Mensch entscheidet</h3>Die Demo bereitet vor. Freigaben gibt immer ein Mensch.</div>
     <div class="panel ki" style="margin:0">${kiHead("KI-Schritte")}Feste Regeln statt Sprachmodell, offen angezeigt. Keine echten Daten, kein echtes ERP.</div>
@@ -666,6 +690,11 @@ function neuAuswerten() {
     menge: f.menge ? String(f.menge.wert) : "",
     termin: f.termin ? f.termin.wert : ""
   };
+  S.angebot = {
+    preis: String(ANGEBOT.PREIS_BEISPIEL), einmal: String(ANGEBOT.EINMAL_BEISPIEL),
+    lieferzeit: String(ANGEBOT.LIEFERZEIT_BEISPIEL), gueltig: String(ANGEBOT.GUELTIG_BEISPIEL)
+  };
+  S.angebotStatus = "entwurf";
   S.freigegeben = false;
 }
 
@@ -674,11 +703,12 @@ function viewStep(n) {
   let body = "";
   if (n === 1) body = stepEingang();
   if (n === 2) body = stepQualifizieren();
-  if (n === 3) body = stepErp();
-  if (n === 4) body = stepProzess();
-  if (n === 5) body = stepKi();
+  if (n === 3) body = stepAngebot();
+  if (n === 4) body = stepErp();
+  if (n === 5) body = stepProzess();
+  if (n === 6) body = stepKi();
   const blocked = n === 1 && !full().trim();
-  const nextLabel = n === 5 ? "Zum Ergebnis" : "Weiter zu " + NAV[n + 1].replace(/^\d /, "");
+  const nextLabel = n === 6 ? "Zum Ergebnis" : "Weiter zu " + NAV[n + 1].replace(/^\d /, "");
   return `<h2>${esc(TITEL[n])}</h2><p class="lead">${esc(LEAD[n])}</p>${body}${navButtons(n - 1, n + 1, nextLabel, blocked)}`;
 }
 
@@ -772,7 +802,7 @@ function stepQualifizieren() {
     <p style="margin:0">Antwort an den Kunden mit Verweis auf passende Standardnetzteile (${esc(f.spannung ? f.spannung.anzeige : "")}${f.strom ? ", " + esc(f.strom.anzeige) : ""}). Keine technische Prüfung, keine Daten im ERP für eine Sonderanfertigung.</p>
     <p class="hint">Die Entscheidung trifft der Mensch. Die Regel macht nur den Vorschlag.</p></div>`;
   if (qf.code === "weiter") folge = `<div class="panel mensch"><h3>Nächster Schritt</h3>
-    <p style="margin:0">Technik prüft die Machbarkeit, die Arbeitsvorbereitung bereitet Stückliste und Arbeitsplan vor. Dafür entsteht im nächsten Schritt ein Entwurf für das ERP.</p></div>`;
+    <p style="margin:0">Technik prüft die Machbarkeit, die Arbeitsvorbereitung schätzt Aufwand und Lieferzeit. Im nächsten Schritt entsteht daraus ein Angebotsentwurf.</p></div>`;
   return `
   <div class="ampel ${e.ampel}" role="status"><span class="dot" aria-hidden="true"></span><div>
     <h3>Entscheidung: ${esc(e.titel)}</h3>
@@ -800,7 +830,120 @@ function stepQualifizieren() {
     <p class="hint">Potenzial und Dringlichkeit ändern die Entscheidung nicht. Sie helfen bei der Reihenfolge der Bearbeitung. Es entsteht kein Kundenscore und kein Eintrag in einem CRM.</p>`)}`;
 }
 
-/* ---------- Schritt 3: ERP ---------- */
+/* ---------- Schritt 3: Angebot ---------- */
+const artikelBez = () => {
+  const f = S.ex.f;
+  return `Netzteil ${f.spannung ? fmt(f.spannung.wert) : "?"} V DC ${f.strom ? fmt(f.strom.wert) : "?"} A, kundenspezifisch`;
+};
+
+function angebotPruefen(a) {
+  const err = [];
+  const p = parseWert(a.preis), e = parseWert(a.einmal), l = parseWert(a.lieferzeit), g = parseWert(a.gueltig);
+  if (!(p > 0)) err.push({ feld: "preis", text: "Preis je Stück muss größer 0 sein." });
+  if (!(e >= 0)) err.push({ feld: "einmal", text: "Einmalkosten fehlen (0 ist erlaubt)." });
+  if (!(l > 0 && l <= ANGEBOT.LIEFERZEIT_MAX)) err.push({ feld: "lieferzeit", text: `Lieferzeit muss zwischen 1 und ${ANGEBOT.LIEFERZEIT_MAX} Wochen liegen.` });
+  if (!(g > 0 && g <= ANGEBOT.GUELTIG_MAX)) err.push({ feld: "gueltig", text: `Gültigkeit muss zwischen 1 und ${ANGEBOT.GUELTIG_MAX} Tagen liegen.` });
+  return err;
+}
+
+/* Hinweis ohne Sperre: Passt die Lieferzeit zum Wunschtermin? */
+function terminHinweis() {
+  const t = S.ex.f.termin, l = parseWert(S.angebot.lieferzeit);
+  if (!t || !(l > 0 && l <= ANGEBOT.LIEFERZEIT_MAX)) return "";
+  return plusTage(Math.round(l * 7)).iso > t.wert
+    ? `Mit ${fmt(l)} Wochen Lieferzeit wird der Wunschtermin ${deDatum(t.wert)} nicht erreicht. Das vor dem Versand mit dem Kunden klären.` : "";
+}
+
+function angebotText() {
+  const f = S.ex.f, a = S.angebot, qf = qualifizieren(f);
+  const p = parseWert(a.preis), e = parseWert(a.einmal), l = parseWert(a.lieferzeit), g = parseWert(a.gueltig);
+  const z = ["Betreff: Angebot " + ANGEBOT.NR + " zu Ihrer Anfrage „" + (S.betreff || "Netzteil") + "“", "",
+    "Sehr geehrte Damen und Herren,", "",
+    "vielen Dank für Ihre Anfrage. Wir bieten Ihnen an:", "",
+    artikelBez()];
+  if (f.sonder) z.push("Ausführung: " + f.sonder.wert.join(", "));
+  if (f.normen) z.push("Norm: " + f.normen.wert.join(", ") + " (Nachweis wird technisch geprüft)");
+  z.push("Menge: " + (f.menge ? f.menge.anzeige : "noch offen"));
+  z.push("Preis je Stück: " + (p > 0 ? eur(p) : "offen") + " netto");
+  if (p > 0 && f.menge) z.push((f.menge.jahr ? "Wert pro Jahr: " : "Warenwert: ") + eur(p * f.menge.wert) + " netto");
+  z.push("Einmalkosten Entwicklung und Muster: " + (e >= 0 ? eur(e) : "offen") + " netto");
+  z.push("Lieferzeit Serie: " + (l > 0 ? fmt(l) + " Wochen ab Bestellung" : "offen"));
+  z.push("Angebot gültig bis: " + (g > 0 && g <= ANGEBOT.GUELTIG_MAX ? deDatum(plusTage(Math.round(g)).iso) : "offen"));
+  if (qf.fehlend.length) z.push("", "Noch zu klären: " + qf.fehlend.map(k => FELD[k]).join(", "));
+  z.push("", "Mit freundlichen Grüßen", "Vertriebsinnendienst, " + FIRMA);
+  return z.join("\n");
+}
+
+function angebotOut() {
+  const err = angebotPruefen(S.angebot), st = S.angebotStatus, warn = terminHinweis();
+  const pruef = err.length
+    ? `<div class="panel warn" role="alert"><b>Freigabe blockiert.</b><ul class="errs">${err.map(x => `<li>${esc(x.text)}</li>`).join("")}</ul></div>` : "";
+  const hinweis = warn ? `<div class="panel ki" role="status"><b>Hinweis Termin:</b> ${esc(warn)}</div>` : "";
+  const text = st === "entwurf"
+    ? "Erst prüfen, dann freigeben. Ohne Freigabe geht kein Angebot raus."
+    : st === "freigegeben" ? "<b>Angebot freigegeben.</b> Jetzt wartet es beim Kunden. Simulieren Sie die Bestellung, um zum Auftrag zu kommen."
+    : "<b>Bestellung eingegangen.</b> Im nächsten Schritt wird aus dem Angebot der Kundenauftrag.";
+  return `${pruef}${hinweis}
+  <div class="card"><h3>Angebot an den Kunden <span class="status ${st === "entwurf" ? "" : "frei"}">${esc(ANG_STATUS[st])}</span></h3>
+    <div class="entwurf">${esc(angebotText())}</div>
+    <p class="hint">Aus den erkannten Feldern zusammengestellt. Die Demo versendet nichts.</p></div>
+  <div class="panel mensch" id="angebot-box" tabindex="-1"><h3>Freigabe und Bestellung</h3>
+    <p style="margin:0 0 10px">${text}</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button type="button" class="btn" data-ang-frei ${err.length || st !== "entwurf" ? "disabled" : ""}>Angebot freigeben (Mensch)</button>
+      <button type="button" class="btn sec" data-ang-bestellt ${st !== "freigegeben" ? "disabled" : ""}>Kunde bestellt (simuliert)</button>
+    </div>
+  </div>`;
+}
+
+function stepAngebot() {
+  const qf = qualifizieren(S.ex.f), f = S.ex.f;
+  const rules = regeln(`
+    <ul><li>Ein eigenes Angebot entsteht nur bei der Entscheidung „${esc(ENTSCHEIDUNG.weiter.titel)}“.</li>
+      <li>Prüfregeln: Preis je Stück größer 0, Einmalkosten ab 0, Lieferzeit 1 bis ${ANGEBOT.LIEFERZEIT_MAX} Wochen, Gültigkeit 1 bis ${ANGEBOT.GUELTIG_MAX} Tage.</li>
+      <li>Hinweis ohne Sperre: Liegt heute plus Lieferzeit nach dem Wunschtermin, muss das mit dem Kunden geklärt werden.</li>
+      <li>Beispielwerte: ${eur(ANGEBOT.PREIS_BEISPIEL)} je Stück, ${eur(ANGEBOT.EINMAL_BEISPIEL)} Einmalkosten, ${ANGEBOT.LIEFERZEIT_BEISPIEL} Wochen Lieferzeit, ${ANGEBOT.GUELTIG_BEISPIEL} Tage gültig. Keine echte Kalkulation.</li>
+      <li>Status: ${esc(Object.values(ANG_STATUS).join(", "))}. Der Kundenauftrag in Schritt 4 lässt sich erst nach der Bestellung freigeben.</li></ul>`);
+  if (qf.code === "rueckfrage") {
+    return `<div class="ampel gelb"><span class="dot" aria-hidden="true"></span><div><h3>Noch kein Angebot</h3>
+      <p style="margin:0">Es fehlen: ${esc(qf.fehlend.map(k => FELD[k]).join(", "))}. Ohne diese Angaben wäre jeder Preis geraten. Erst die Rückfrage aus Schritt 2 klären.</p></div></div>${rules}`;
+  }
+  if (qf.code === "standard") {
+    const entwurf = `Betreff: Ihre Anfrage „${S.betreff || "Netzteil"}“
+
+Sehr geehrte Damen und Herren,
+
+für Ihren Bedarf empfehlen wir ein Standardnetzteil aus unserem Katalog:
+${f.spannung ? f.spannung.anzeige : "?"}, ${f.strom ? f.strom.anzeige : "?"}, Menge ${f.menge ? f.menge.wert : "?"} Stück
+Preis laut Preisliste: (Platzhalter)
+
+Mit freundlichen Grüßen
+Standardvertrieb, ${FIRMA}`;
+    return `<div class="ampel rot"><span class="dot" aria-hidden="true"></span><div><h3>Standardangebot statt Sonderangebot</h3>
+      <p style="margin:0">Der Standardvertrieb bietet einen Katalogartikel zum Listenpreis an. Technik und Arbeitsvorbereitung werden nicht belastet.</p></div></div>
+      <div class="panel mensch"><h3>Standardangebot (Entwurf)</h3><div class="entwurf">${esc(entwurf)}</div>
+      <p class="hint">Ein Mensch prüft und versendet. Die Demo versendet nichts.</p></div>${rules}`;
+  }
+  const inp = (k, label) => `<div><label class="f" for="ang-${k}">${label}</label>
+    <input id="ang-${k}" type="number" min="0" step="any" inputmode="decimal" value="${esc(S.angebot[k])}" data-ang="${k}"></div>`;
+  return `<div class="panel lean"><b>Beispielpreise, keine echte Kalkulation.</b> In der Praxis kalkuliert der Vertrieb zusammen mit Technik und Arbeitsvorbereitung.</div>
+  <div class="card"><h3>Preis und Lieferzeit festlegen (Mensch)</h3>
+    <div class="grid4">
+      ${inp("preis", "Preis je Stück (€)")}
+      ${inp("einmal", "Einmalkosten (€)")}
+      ${inp("lieferzeit", "Lieferzeit (Wochen)")}
+      ${inp("gueltig", "Gültig (Tage)")}
+    </div>
+    <p class="hint">Vorbelegt mit Beispielwerten.</p></div>
+  <div id="angebot-out" aria-live="polite">${angebotOut()}</div>
+  <div class="panel ki"><h3>Wo KI hier helfen könnte <span class="simbadge">Hypothese</span></h3>
+    <ul style="margin:0;padding-left:20px"><li>Ähnliche frühere Angebote und Varianten finden.</li>
+      <li>Den Angebotstext aus den erkannten Feldern vorformulieren.</li>
+      <li>Preis und Zusagen bleiben beim Menschen.</li></ul></div>
+  ${rules}`;
+}
+
+/* ---------- Schritt 4: ERP ---------- */
 function erpOut() {
   const err = pruefen(S.erp);
   const d = erpDaten();
@@ -816,7 +959,9 @@ function erpOut() {
       <div class="card"><h3>Kundenauftrag (Entwurf) ${status}</h3>${kv([
         ["Auftragsnummer", d.kundenauftrag.auftragsnummer], ["Kunde", d.kundenauftrag.kunde], ["Position", pos.position],
         ["Artikelreferenz", pos.artikelreferenz], ["Menge", pos.menge === null ? null : pos.menge.toLocaleString("de-DE") + " " + pos.mengeneinheit],
-        ["Wunschtermin", pos.wunschtermin ? deDatum(pos.wunschtermin) : null]])}</div>
+        ["Wunschtermin", pos.wunschtermin ? deDatum(pos.wunschtermin) : null],
+        ["Preis je Stück", pos.preis_je_stueck_eur === null ? null : eur(pos.preis_je_stueck_eur)],
+        ["Bezug Angebot", d.kundenauftrag.bezug_angebot]])}</div>
       <div class="card"><h3>Artikel-Stammdaten (Entwurf) ${status}</h3>${kv([
         ["Bezeichnung", a.bezeichnung], ["Ausgangsspannung", a.ausgangsspannung_v === null ? null : fmt(a.ausgangsspannung_v) + " V DC"],
         ["Ausgangsstrom", a.ausgangsstrom_a === null ? null : fmt(a.ausgangsstrom_a) + " A"], ["Variante", a.variante],
@@ -839,14 +984,15 @@ function stepErp() {
   const hinweis = `<div class="panel lean"><b>Generisches Datenmodell, kein bestimmtes ERP-Produkt.</b> Die Demo schreibt nirgends hin, die Vorschau ist nur eine Anzeige.</div>`;
   const rules = regeln(`
     <h4>Prüfregeln vor der Übergabe</h4>
-    <ul><li>Alle Pflichtfelder gefüllt: Ausgangsspannung, Ausgangsstrom, Menge, Wunschtermin, Einsatzumfeld</li>
+    <ul><li>Der Kunde hat das Angebot angenommen (Schritt 3)</li>
+      <li>Alle Pflichtfelder gefüllt: Ausgangsspannung, Ausgangsstrom, Menge, Wunschtermin, Einsatzumfeld</li>
       <li>Ausgangsspannung ${CHECK.U_MIN} bis ${CHECK.U_MAX} V</li>
       <li>Ausgangsstrom ${fmt(CHECK.I_MIN)} bis ${CHECK.I_MAX} A</li>
       <li>Menge größer 0</li>
       <li>Wunschtermin in der Zukunft</li></ul>
     <p class="hint">Ein Verstoß blockiert die Freigabe und nennt das Feld. Die Freigabe ist immer ein eigener Klick eines Menschen.</p>
     <h4>Datenmodell (generisch)</h4>
-    <ul><li>Kundenauftrag: Auftragsnummer, Kunde, Status, Positionen (Position, Artikelreferenz, Menge, Mengeneinheit, Wunschtermin)</li>
+    <ul><li>Kundenauftrag: Auftragsnummer, Kunde, Status, Bezug Angebot, Positionen (Position, Artikelreferenz, Menge, Mengeneinheit, Wunschtermin, Preis je Stück)</li>
       <li>Artikel: Artikelreferenz, Bezeichnung, Ausgangsspannung, Ausgangsstrom, Variante, Einsatzumfeld, Normen, Sonderwünsche, Status</li>
       <li>Aufgabe Arbeitsvorbereitung: Aufgaben, Bezug, Status</li>
       <li>Status: Entwurf, nach Freigabe „zur Übernahme freigegeben“</li></ul>`);
@@ -872,7 +1018,7 @@ function stepErp() {
   ${rules}`;
 }
 
-/* ---------- Schritt 4: Prozess ---------- */
+/* ---------- Schritt 5: Prozess ---------- */
 function dashOut() {
   const tt = totals();
   const sum = S.times.map(t => (+t[0] || 0) / 60 + (+t[1] || 0));
@@ -937,7 +1083,7 @@ function stepProzess() {
     <ul>${Object.values(WASTE).map(w => `<li><b>${esc(w.name)}:</b> ${esc(w.text)}</li>`).join("")}</ul>`)}`;
 }
 
-/* ---------- Schritt 5: KI-Chancen ---------- */
+/* ---------- Schritt 6: KI-Chancen ---------- */
 const tonNutzen = n => 4 - n;
 const chip = (t, ton) => `<span class="chip t${ton}">${esc(t)}</span>`;
 
@@ -991,6 +1137,9 @@ function viewErgebnis() {
     const err = pruefen(S.erp), d = erpDaten();
     daten = `Kundenauftrag und Artikel als Entwurf, Status: <b>${esc(d.kundenauftrag.status)}</b>. ${err.length ? `Offene Prüffehler: ${esc(err.map(x => x.text).join(" "))}` : "Alle Prüfregeln erfüllt."}`;
   } else daten = "Entfällt, keine Übergabe ans ERP für diese Anfrage.";
+  const angebot = qf.code === "weiter"
+    ? `${esc(ANGEBOT.NR)} über ${esc(artikelBez())}, ${parseWert(S.angebot.preis) > 0 ? eur(parseWert(S.angebot.preis)) + " je Stück" : "Preis offen"}. Status: <b>${esc(ANG_STATUS[S.angebotStatus])}</b>.`
+    : qf.code === "standard" ? "Standardangebot zum Listenpreis durch den Standardvertrieb." : "Noch kein Angebot, erst die Rückfragen klären.";
   const reihe = ANSAETZE.map((a, i) => ({ a, p: ucPunkte(S.uc[i]) })).sort((x, y) => y.p - x.p)
     .map(x => `<li>${esc(x.a.titel)}: <b>${esc(UC_TEXT[ucKlasse(x.p)])}</b> (${x.p} von 9)</li>`).join("");
   return `<h2>Ergebnis: ${esc(S.betreff || "Ihre Anfrage")}</h2>
@@ -998,14 +1147,16 @@ function viewErgebnis() {
   <div class="ampel ${e.ampel}"><span class="dot" aria-hidden="true"></span><div><h3>Entscheidung: ${esc(e.titel)}</h3>
     <ul style="margin:0;padding-left:18px">${qf.gruende.map(g => `<li>${esc(g)}</li>`).join("")}</ul></div></div>
   <div class="grid2">
+    <div class="card"><h3>Angebot</h3><p style="margin:0">${angebot}</p></div>
     <div class="card"><h3>Offene Rückfragen</h3>${fragen.length ? `<ol style="margin:0;padding-left:20px">${fragen.map(q => `<li>${esc(q)}</li>`).join("")}</ol>` : "<p style='margin:0'>Keine.</p>"}</div>
     <div class="card"><h3>Datenvorschau ERP</h3><p style="margin:0">${daten}</p></div>
     <div class="card"><h3>Prozess</h3><p style="margin:0">Durchlaufzeit ${fmt(tt.d)} h, davon <b>${pct(tt.anteil)} Wartezeit</b>${tt.w ? `, am längsten in „${esc(PROZESS[tt.iw].name)}“` : ""}. Grundlage: Beispielannahmen und Ihre Eingaben, keine Messung.</p></div>
-    <div class="card"><h3>KI-Chancen, Reihenfolge</h3><ol style="margin:0;padding-left:20px">${reihe}</ol></div>
+    <div class="card" style="grid-column:1 / -1"><h3>KI-Chancen, Reihenfolge</h3><ol style="margin:0;padding-left:20px">${reihe}</ol></div>
   </div>
   <div class="card"><h3>Was die Demo nicht zeigt</h3><ul style="margin:0;padding-left:20px">
     <li>Kein Sprachmodell: Die Auswertung der Anfrage folgt festen Regeln.</li>
     <li>Kein echtes ERP: Das Datenmodell ist generisch, nichts wird übertragen.</li>
+    <li>Keine echte Kalkulation: Die Preise im Angebot sind Beispielwerte.</li>
     <li>Keine Messung: Zeiten sind Annahmen, es gibt keine Aussage über eine Verbesserung.</li>
     <li>Keine echten Kunden, Firmen oder Abläufe.</li></ul></div>
   <details class="about"><summary>Über diese Demo</summary>
@@ -1013,7 +1164,7 @@ function viewErgebnis() {
     <p>Die „KI-Schritte“ sind feste Regeln, die Sie je Schritt aufklappen können. Ein Sprachmodell ist bewusst nicht eingebaut: Die Demo soll zeigen, wie ich ein solches Vorhaben angehe, und nichts vortäuschen. Eine echte Lösung bräuchte Zugriff auf Postfach und ERP mit Rechteprüfung, eine Datenschutzprüfung, eine Einordnung nach EU-KI-Verordnung und einen Pilot mit Anwendern und Messung des Ist-Zustands.</p>
     <p>Quellcode und Erklärung: <a href="${REPO_URL}">${esc(REPO_URL.replace("https://", ""))}</a></p>
   </details>
-  <div class="navbtns"><button type="button" class="btn sec" data-go="5">Zurück</button>
+  <div class="navbtns"><button type="button" class="btn sec" data-go="6">Zurück</button>
     <button type="button" class="btn sec" data-restart>Andere Anfrage durchspielen</button></div>`;
 }
 
@@ -1027,6 +1178,10 @@ document.addEventListener("click", e => {
   if (g && !g.disabled) { go(+g.dataset.go); return; }
   const c = e.target.closest("[data-case]");
   if (c) { chooseCase(c.dataset.case); render(); focusSel(`[data-case="${c.dataset.case}"]`); return; }
+  const af = e.target.closest("[data-ang-frei]");
+  if (af && !af.disabled) { S.angebotStatus = "freigegeben"; $("#angebot-out").innerHTML = angebotOut(); focusSel("#angebot-box"); return; }
+  const ab = e.target.closest("[data-ang-bestellt]");
+  if (ab && !ab.disabled) { S.angebotStatus = "bestellt"; $("#angebot-out").innerHTML = angebotOut(); focusSel("#angebot-box"); return; }
   const fr = e.target.closest("[data-freigabe]");
   if (fr && !fr.disabled) { S.freigegeben = true; $("#erp-out").innerHTML = erpOut(); focusSel("#freigabe-box"); return; }
   if (e.target.closest("[data-restart]")) { S.caseId = null; S.maxScreen = 0; go(0); }
@@ -1038,6 +1193,13 @@ document.addEventListener("input", e => {
     S.text = el.value; neuAuswerten(); S.timesKey = null;
     $("#eingang-out").innerHTML = eingangOut();
     const next = document.querySelector('.navbtns [data-go="2"]'); if (next) next.disabled = !full().trim();
+    return;
+  }
+  if (d.ang) {
+    S.angebot[d.ang] = el.value; S.angebotStatus = "entwurf"; S.freigegeben = false;
+    $("#angebot-out").innerHTML = angebotOut();
+    const bad = new Set(angebotPruefen(S.angebot).map(x => x.feld));
+    document.querySelectorAll("[data-ang]").forEach(n => n.setAttribute("aria-invalid", bad.has(n.dataset.ang) ? "true" : "false"));
     return;
   }
   if (d.erp) {
@@ -1059,7 +1221,7 @@ document.addEventListener("change", e => {
   if (d.waste) { const [i, k] = d.waste.split(":"); el.checked ? S.waste[+i].add(k) : S.waste[+i].delete(k); el.parentElement.classList.toggle("on", el.checked); $("#waste-kompakt").innerHTML = wasteKompakt(); return; }
   if (d.uc) {
     const [i, k] = d.uc.split(":"); S.uc[+i][k] = +el.value;
-    const id = el.id; $("#main").innerHTML = viewStep(5); focusSel("#" + id);
+    const id = el.id; $("#main").innerHTML = viewStep(6); focusSel("#" + id);
   }
 });
 
