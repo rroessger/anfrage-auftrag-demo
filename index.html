@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-mYxdWmRva2SybfKc52zCzwhv3/9gEIsQcWYLVFec1jU=' 'sha256-pIagaTO7q3CFc03jFuXGOqbJyG+Y2XloCZnObIjEm0s='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-j9Tu9TMgLHSKuEHD8QhhZ5JalyQ98B+Lfnb35SOs3kQ=' 'sha256-8IGhRIB/JesRqIKZ+A++UfcVc1/D76WlX3g9DfcH18k='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <meta name="referrer" content="no-referrer">
@@ -839,6 +839,9 @@ const artikelBez = () => {
 function angebotPruefen(a) {
   const err = [];
   const p = parseWert(a.preis), e = parseWert(a.einmal), l = parseWert(a.lieferzeit), g = parseWert(a.gueltig);
+  const u = S.ex.f.spannung, i = S.ex.f.strom;
+  if (u && !(u.wert >= CHECK.U_MIN && u.wert <= CHECK.U_MAX)) err.push({ feld: "spannung", text: `Spannung: ${fmt(u.wert)} V liegt außerhalb von ${fmt(CHECK.U_MIN)} bis ${fmt(CHECK.U_MAX)} V. Erst technisch klären.` });
+  if (i && !(i.wert >= CHECK.I_MIN && i.wert <= CHECK.I_MAX)) err.push({ feld: "strom", text: `Strom: ${fmt(i.wert)} A liegt außerhalb von ${fmt(CHECK.I_MIN)} bis ${fmt(CHECK.I_MAX)} A. Erst technisch klären.` });
   if (!(p > 0)) err.push({ feld: "preis", text: "Preis je Stück muss größer 0 sein." });
   if (!(e >= 0)) err.push({ feld: "einmal", text: "Einmalkosten fehlen (0 ist erlaubt)." });
   if (!(l > 0 && l <= ANGEBOT.LIEFERZEIT_MAX)) err.push({ feld: "lieferzeit", text: `Lieferzeit muss zwischen 1 und ${ANGEBOT.LIEFERZEIT_MAX} Wochen liegen.` });
@@ -900,7 +903,7 @@ function stepAngebot() {
   const qf = qualifizieren(S.ex.f), f = S.ex.f;
   const rules = regeln(`
     <ul><li>Ein eigenes Angebot entsteht nur bei der Entscheidung „${esc(ENTSCHEIDUNG.weiter.titel)}“.</li>
-      <li>Prüfregeln: Preis je Stück größer 0, Einmalkosten ab 0, Lieferzeit 1 bis ${ANGEBOT.LIEFERZEIT_MAX} Wochen, Gültigkeit 1 bis ${ANGEBOT.GUELTIG_MAX} Tage.</li>
+      <li>Prüfregeln: Spannung ${fmt(CHECK.U_MIN)} bis ${fmt(CHECK.U_MAX)} V und Strom ${fmt(CHECK.I_MIN)} bis ${fmt(CHECK.I_MAX)} A laut Anfrage, Preis je Stück größer 0, Einmalkosten ab 0, Lieferzeit 1 bis ${ANGEBOT.LIEFERZEIT_MAX} Wochen, Gültigkeit 1 bis ${ANGEBOT.GUELTIG_MAX} Tage.</li>
       <li>Hinweis ohne Sperre: Liegt heute plus Lieferzeit nach dem Wunschtermin, muss das mit dem Kunden geklärt werden.</li>
       <li>Beispielwerte: ${eur(ANGEBOT.PREIS_BEISPIEL)} je Stück, ${eur(ANGEBOT.EINMAL_BEISPIEL)} Einmalkosten, ${ANGEBOT.LIEFERZEIT_BEISPIEL} Wochen Lieferzeit, ${ANGEBOT.GUELTIG_BEISPIEL} Tage gültig. Keine echte Kalkulation.</li>
       <li>Status: ${esc(Object.values(ANG_STATUS).join(", "))}. Der Kundenauftrag in Schritt 4 lässt sich erst nach der Bestellung freigeben.</li></ul>`);
